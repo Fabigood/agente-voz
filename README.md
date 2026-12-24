@@ -8,6 +8,26 @@ micrófono -> Whisper (voz a texto) -> qwen2.5:7b en Ollama -> Piper (texto a vo
 
 Pipecat une las piezas y Silero detecta cuándo empiezas y terminas de hablar.
 
+## Instalar desde cero
+
+Necesitas Windows, [Ollama](https://ollama.com), [uv](https://docs.astral.sh/uv/) y Git.
+
+```powershell
+git clone https://github.com/Fabigood/agente-voz
+cd agente-voz
+ollama pull qwen2.5:7b
+uv venv --python 3.12 .venv
+uv pip install --python .venv -r requirements.txt
+```
+
+La primera vez se descargan el modelo (4,7 GB), el oído (Whisper) y la voz (Piper). Después todo funciona sin internet.
+
+Con tarjeta NVIDIA, el oído va más rápido si además instalas (1,3 GB):
+
+```powershell
+uv pip install --python .venv -r requirements-gpu.txt
+```
+
 ## Uso
 
 ```powershell
@@ -15,12 +35,6 @@ Pipecat une las piezas y Silero detecta cuándo empiezas y terminas de hablar.
 ```
 
 Abre http://localhost:7860, pulsa **Connect**, permite el micrófono y habla.
-
-## Instalar desde cero
-
-1. Instalar Ollama y ejecutar `ollama pull qwen2.5:7b`.
-2. `uv venv --python 3.12 .venv`
-3. `uv pip install --python .venv -r requirements.txt`
 
 ## Para cambiarlo
 

@@ -8,6 +8,8 @@ Todo corre en tu PC.
 """
 
 import json
+import os
+import sys
 import urllib.request
 from pathlib import Path
 
@@ -39,11 +41,16 @@ INSTRUCCIONES = (
     "Tu respuesta se leerá en voz alta: no uses listas, símbolos ni emojis."
 )
 
+# Si están las librerías de NVIDIA (requirements-gpu.txt), el oído usa la tarjeta gráfica.
+LIBRERIAS_NVIDIA = list(Path(sys.prefix, "Lib", "site-packages", "nvidia").glob("*/bin"))
+for carpeta in LIBRERIAS_NVIDIA:
+    os.environ["PATH"] = f"{carpeta}{os.pathsep}{os.environ['PATH']}"
+
 
 def crear_oido():
     return WhisperSTTService(
-        device="cpu",
-        compute_type="int8",
+        device="cuda" if LIBRERIAS_NVIDIA else "cpu",
+        compute_type="int8_float16" if LIBRERIAS_NVIDIA else "int8",
         settings=WhisperSTTService.Settings(model=OIDO, language=Language.ES),
     )
 
@@ -105,13 +112,16 @@ async def bot(runner_args: RunnerArguments):
 
 
 def precargar():
-    """Deja el modelo en la tarjeta gráfica antes de la primera conversación."""
+    """Descarga y carga todo antes de la primera conversación."""
+    print("Preparando oído y voz (la primera vez se descargan)...")
+    crear_oido()
+    crear_boca()
     pedido = json.dumps({"model": MODELO, "keep_alive": "30m"}).encode()
     print("Cargando el modelo, puede tardar un par de minutos la primera vez...")
     try:
         urllib.request.urlopen("http://localhost:11434/api/generate", pedido, timeout=300).read()
     except OSError as error:
-        print(f"No pude cargar el modelo. ¿Está abierto Ollama? ({error})")
+        print(f"No pude cargar el modelo. ¿Abriste Ollama e hiciste 'ollama pull {MODELO}'? ({error})")
 
 
 if __name__ == "__main__":
