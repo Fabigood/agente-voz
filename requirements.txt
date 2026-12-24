@@ -1,0 +1,2 @@
+pipecat-ai[webrtc,whisper,piper,ollama,silero,runner]==1.19.0
+pipecat-ai-small-webrtc-prebuilt
