@@ -36,6 +36,10 @@ uv pip install --python .venv -r requirements-gpu.txt
 
 Abre http://localhost:7860, pulsa **Connect**, permite el micrófono y habla.
 
+Solo responde a su propia página en esta PC (`seguridad.py`), y atiende una conversación a la vez: si abres otra, la anterior se corta. Lo que dices puede aparecer en los mensajes de la consola.
+
+Pruebas: `.\.venv\Scripts\python.exe -m unittest`.
+
 ## Para cambiarlo
 
 En `bot.py`: `INSTRUCCIONES` (personalidad), `MODELO`, `OIDO` y `VOZ`.
