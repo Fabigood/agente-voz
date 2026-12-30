@@ -30,6 +30,8 @@ from pipecat.services.whisper.stt import WhisperSTTService
 from pipecat.transcriptions.language import Language
 from pipecat.workers.runner import WorkerRunner
 
+from seguridad import SoloLocal
+
 CARPETA = Path(__file__).parent
 MODELO = "qwen2.5:7b"  # el cerebro
 OIDO = "small"  # tamaño de Whisper: base es más rápido, medium entiende mejor
@@ -68,9 +70,18 @@ def crear_boca():
     )
 
 
+sesion = None  # la conversación en curso
+
+
 async def bot(runner_args: RunnerArguments):
     """El programa de Pipecat llama a esta función cada vez que alguien se conecta."""
+    global sesion
     transporte = await create_transport(runner_args)
+
+    # Una conversación a la vez: cada una carga sus modelos, y varias juntas agotan la memoria.
+    while sesion:
+        anterior, sesion = sesion, None
+        await anterior.cancel(reason="empezó otra conversación")
 
     contexto = LLMContext()  # memoria de la conversación
     usuario, asistente = LLMContextAggregatorPair(
@@ -96,6 +107,7 @@ async def bot(runner_args: RunnerArguments):
         params=PipelineParams(enable_metrics=True),
         idle_timeout_secs=runner_args.pipeline_idle_timeout_secs,
     )
+    sesion = trabajo
 
     @transporte.event_handler("on_client_connected")
     async def al_conectar(_transporte, _cliente):
@@ -107,8 +119,12 @@ async def bot(runner_args: RunnerArguments):
         await trabajo.cancel()
 
     ejecutor = WorkerRunner(handle_sigint=runner_args.handle_sigint)
-    await ejecutor.add_workers(trabajo)
-    await ejecutor.run()
+    try:
+        await ejecutor.add_workers(trabajo)
+        await ejecutor.run()
+    finally:
+        if sesion is trabajo:
+            sesion = None
 
 
 def precargar():
@@ -125,7 +141,9 @@ def precargar():
 
 
 if __name__ == "__main__":
-    from pipecat.runner.run import main
+    from pipecat.runner.run import app, main
 
+    app.add_middleware(SoloLocal)
+    sys.argv[1:1] = ["-t", "webrtc"]  # solo el navegador; los demás transportes no se usan
     precargar()
     main()
